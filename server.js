@@ -282,22 +282,8 @@ app.post('/add-payment', async (req, res) => {
   const data = await readData();
   const parsedAmount = parseFloat(amount);
   
-  // Добавить платеж
+  // Добавить платеж. Пропуски остаются в истории независимо от оплаты.
   data.payments.push({ name, amount: parsedAmount, date: new Date().toISOString().split('T')[0] });
-  
-  // Проверить, полностью ли оплачены пропуски
-  const totalAbsences = data.absences.filter(absence => absence.name === name).length;
-  const absenceDebt = totalAbsences * 2000;
-  const directDebts = data.debts.filter(d => d.name === name).reduce((sum, d) => sum + (d.amount || 0), 0);
-  const totalDebtAmount = absenceDebt + directDebts;
-  const paidAmount = data.payments.filter(p => p.name === name).reduce((sum, p) => sum + (p.amount || 0), 0);
-  
-  // Если оплачено больше или равно долгу за пропуски (только за пропуски, не прямой долг)
-  if (paidAmount >= absenceDebt && absenceDebt > 0) {
-    // Удалить все пропуски этого человека
-    data.absences = data.absences.filter(absence => absence.name !== name);
-  }
-  
   await writeData(data);
   
   return res.json({ success: true, message: `Платеж ${amount} тг добавлен` });
